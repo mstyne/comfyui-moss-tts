@@ -9,7 +9,9 @@ from ..utils.audio_utils import (
     moss_tensor_to_comfyui_audio,
     resample_if_needed,
 )
+from ..utils import pipe
 from ..utils.backend import language_tag, run_generation
+from ..utils.constants import LANGUAGE_CHOICES
 
 TTSD_MODEL_ID = "OpenMOSS-Team/MOSS-TTSD-v1.0"
 
@@ -108,7 +110,7 @@ class MossTTSDialogue:
         return {
             "required": {
                 "moss_pipe": ("MOSS_TTS_PIPE",),
-                "language": (["auto", "zh", "en", "ja", "ko"],),
+                "language": (LANGUAGE_CHOICES,),
                 "dialogue_text": ("STRING", {"default": "", "multiline": True}),
                 "speaker_count": ("INT", {"default": 2, "min": 2, "max": 2, "step": 1}),
                 "normalize_text": ("BOOLEAN", {"default": True}),
@@ -154,7 +156,11 @@ class MossTTSDialogue:
         s2_reference_audio=None,
         s2_prompt_text="",
     ):
-        model, processor, sample_rate, device, model_id = moss_pipe
+        sample_rate = moss_pipe.sample_rate
+        model_id = moss_pipe.model_id
+        # Through ComfyUI's model manager, so it can evict us later. Needed
+        # before any codec use below, not just before generate().
+        model, processor, device = pipe.load(moss_pipe, max_new_tokens + 2048)
 
         if model_id != TTSD_MODEL_ID:
             print(
@@ -266,7 +272,3 @@ class MossTTSDialogue:
 
         mm.soft_empty_cache()
         return (result,)
-
-    @classmethod
-    def IS_CHANGED(cls, **kwargs):
-        return kwargs.get("seed", 0)

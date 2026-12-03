@@ -59,7 +59,11 @@ Models download automatically from HuggingFace on first use and are cached to `C
 
 The **Audio Tokenizer** (`OpenMOSS-Team/MOSS-Audio-Tokenizer`) is a shared codec required by all 24 kHz models. **MOSS-TTS v1.5 (Local)** instead uses `OpenMOSS-Team/MOSS-Audio-Tokenizer-v2` (48 kHz, stereo, ~8.5 GB). The right codec downloads automatically alongside whichever model you load.
 
-The v1.5 models expect full language names in the prompt ("English") rather than codes ("en"); the nodes translate the language dropdown automatically.
+The `language` dropdown lists all 31 languages from the v1.5 model cards (the 1.0 models document the first 20). It is a prompt hint, not a hard switch: `auto` leaves the field unset. The v1.5 models expect full language names in the prompt ("English") rather than codes ("en"), and upstream recommends setting the tag whenever the language is known; the nodes translate the dropdown automatically.
+
+The v1.5 models support inline pause markers such as `[pause 0.5s]` in the text; they pass through the nodes unchanged. Pinyin (`{zhong1}`), IPA, and `tokens`-based duration control from 1.0 still work.
+
+**MOSS-TTS v1.5 (Delay 8B)** runs a text normalizer inside its processor that cannot be disabled: it strips markdown and list markers, joins lines with a Chinese full stop, collapses repeated punctuation ("..." and "?!?!"), and fixes spacing around CJK text. Pause markers, Pinyin, IPA, URLs, and speaker tags survive it. Numbers, dates, and abbreviations are not expanded. No other model normalizes text, so prepare input as if no normalizer existed.
 
 ---
 
@@ -81,9 +85,9 @@ Loads a MOSS-TTS model and processor into a pipeline object (`MOSS_TTS_PIPE`) th
 **Output:** `MOSS_TTS_PIPE`
 
 **Notes:**
-- Calls `mm.unload_all_models()` before loading to free VRAM.
+- The model and codec are registered with ComfyUI's model manager, like a checkpoint. They are moved to the GPU when a generation node runs and evicted to system RAM when another workflow needs the VRAM, so running this suite does not slow down later workflows. "Free model and node cache" releases them fully.
 - Models are cached to `ComfyUI/models/moss-tts/` on first download. With `check_for_updates` off, a model is only downloaded if it is not there yet.
-- The node uses an MD5 hash of its inputs to detect changes and avoid unnecessary reloads.
+- ComfyUI caches the node on its inputs, so the model is only reloaded when the variant, paths, or the update toggle change.
 
 ---
 

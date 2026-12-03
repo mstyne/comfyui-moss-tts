@@ -7,7 +7,9 @@ from ..utils.audio_utils import (
     moss_tensor_to_comfyui_audio,
     resample_if_needed,
 )
+from ..utils import pipe
 from ..utils.backend import language_tag, run_generation
+from ..utils.constants import LANGUAGE_CHOICES
 
 
 class MossTTSGenerate:
@@ -16,7 +18,7 @@ class MossTTSGenerate:
         return {
             "required": {
                 "moss_pipe": ("MOSS_TTS_PIPE",),
-                "language": (["auto", "zh", "en", "ja", "ko"],),
+                "language": (LANGUAGE_CHOICES,),
                 "text": ("STRING", {"default": "", "multiline": True}),
                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF}),
                 "temperature": ("FLOAT", {"default": 1.7, "min": 0.0, "max": 5.0, "step": 0.01}),
@@ -56,7 +58,11 @@ class MossTTSGenerate:
         tail_handle,
         reference_audio=None,
     ):
-        model, processor, sample_rate, device, model_id = moss_pipe
+        sample_rate = moss_pipe.sample_rate
+        model_id = moss_pipe.model_id
+        # Through ComfyUI's model manager, so it can evict us later. Needed
+        # before any codec use below, not just before generate().
+        model, processor, device = pipe.load(moss_pipe, max_new_tokens + 2048)
 
         torch.manual_seed(seed)
         torch.cuda.manual_seed_all(seed)
@@ -105,7 +111,3 @@ class MossTTSGenerate:
 
         mm.soft_empty_cache()
         return (result,)
-
-    @classmethod
-    def IS_CHANGED(cls, **kwargs):
-        return kwargs.get("seed", 0)
