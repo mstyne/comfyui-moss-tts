@@ -275,6 +275,12 @@ Load the **MOSS-TTSD v1.0** model. Write dialogue in the `dialogue_text` field u
 - Use clean recordings with a single speaker and no background noise.
 - Clips longer than ~15 seconds may introduce noise artifacts or degrade quality.
 
+**Progress and cancelling:**
+- Every generation node shows a progress bar on the node while it runs. Each step is one audio frame, and 12.5 frames make one second of audio.
+- The bar's total is `max_new_tokens`. Generation stops when the speech ends, so the bar usually jumps to 100% from partway.
+- The Cancel button stops generation within one frame.
+- After each run, the ComfyUI console logs the frame count, approximate audio length, it/s, and speed relative to real time. 12.5 it/s is real time.
+
 **Model selection:**
 - Use **MOSS-TTS (Local 1.7B)** for all day-to-day work — it is the only model fast enough for iterative use on a single GPU.
 - Use the **Delay 8B** models (base TTS, TTSD, VoiceGenerator, SoundEffect) when maximum quality is the priority and generation time is not a concern.
