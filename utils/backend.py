@@ -72,7 +72,10 @@ def run_generation(model, input_ids, attention_mask, model_id,
         # Supplying the cache ourselves skips that path.
         kwargs["past_key_values"] = DynamicCache()
 
-    return model.generate(**kwargs)
+    from .progress import generation_progress
+
+    with generation_progress(model, max_new_tokens, label=model_id.split("/")[-1]):
+        return model.generate(**kwargs)
 
 
 def _flash_attn_available() -> bool:
